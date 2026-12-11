@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free IP, WebRTC Leak &amp; Browser Fingerprint Tester — ProxyForge</title>
+  <meta name="description" content="Test your proxy exit IP, detect WebRTC local IP leaks, verify timezone/language consistency, and inspect WebGL &amp; navigator.webdriver automation flags.">
+  <link rel="canonical" href="https://proxy.prismvia.eu.cc/tools/ip-leak-tester.html">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <div id="sponsor-bar-mount"></div>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand-logo"><span class="brand-mark">PF</span><span>ProxyForge</span></a>
+      <nav class="nav-links">
+        <a href="./proxy-converter.html">Proxy Converter</a>
+        <a href="./curl-to-code.html">cURL to Code</a>
+        <a href="./ip-leak-tester.html" class="active">WebRTC / IP Leak</a>
+        <a href="./proxy-cost-calculator.html">Cost Calculator</a>
+        <a href="../guides/index.html">Guides</a>
+        <a href="../advertise.html" class="nav-sponsor-btn">Sponsor Us</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:32px;">
+    <div class="card">
+      <span class="badge badge-ok">Live Browser Diagnostics</span>
+      <h1 style="margin:10px 0 8px; font-size:clamp(24px,3.6vw,34px);">Live IP, WebRTC Leak &amp; Automation Fingerprint Tester</h1>
+      <p style="margin:0 0 18px; color:var(--ink-secondary);">Instantly verify whether your proxy or antidetect browser leaks local WebRTC IPs, mismatched timezones, or headless <code>navigator.webdriver</code> flags.</p>
+      <button type="button" id="rerun-leak" class="btn btn-primary btn-sm">Re-run Diagnostics</button>
+    </div>
+
+    <div class="grid-3 mt-24">
+      <div class="card">
+        <div style="font-size:12px; color:var(--ink-muted);">Public Exit IP</div>
+        <div id="lk-ip" style="font-size:24px; font-weight:800; font-family:var(--font-mono); margin:6px 0;">Checking...</div>
+        <div id="lk-geo" style="font-size:13.5px; color:var(--ink-secondary);"></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px; color:var(--ink-muted);">WebRTC Leak Check</div>
+        <div id="lk-webrtc" style="font-size:20px; font-weight:800; margin:6px 0;">Testing STUN...</div>
+        <div id="lk-webrtc-detail" style="font-size:13px; color:var(--ink-secondary); word-break:break-all;"></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px; color:var(--ink-muted);">Automation Flag (webdriver)</div>
+        <div id="lk-wd" style="font-size:20px; font-weight:800; margin:6px 0;">Checking...</div>
+        <div id="lk-tz" style="font-size:13px; color:var(--ink-secondary);"></div>
+      </div>
+    </div>
+
+    <div class="card mt-24">
+      <h2 style="margin:0 0 12px; font-size:19px;">Browser Environment Fingerprint</h2>
+      <table class="compare-table" style="margin:0;">
+        <tbody id="fp-table-body"></tbody>
+      </table>
+    </div>
+
+    <div id="lk-aff-mount"></div>
+    <div data-mid-sponsor></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>&copy; 2026 ProxyForge Tools</span>
+      <span><a href="../index.html">Home</a> &bull; <a href="./proxy-converter.html">Proxy Converter</a> &bull; <a href="../advertise.html">Sponsor</a></span>
+    </div>
+  </footer>
+
+  <script src="../assets/js/site.js"></script>
+  <script>
+    (function () {
+      const esc = (s) => window.ProxyForge.escapeHtml(s);
+
+      function getWebGL() {
+        try {
+          const c = document.createElement("canvas");
+          const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+          if (!gl) return "Unavailable";
+          const ext = gl.getExtension("WEBGL_debug_renderer_info");
+          return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        } catch (_) { return "Unavailable"; }
+      }
+
+      async function checkWebRTC() {
+        const el = document.getElementById("lk-webrtc");
+        const det = document.getElementById("lk-webrtc-detail");
+        if (!window.RTCPeerConnection) {
+          el.textContent = "Protected (Disabled)"; el.style.color = "var(--ok)"; det.textContent = "RTCPeerConnection is unavailable."; return;
+        }
+        const ips = new Set();
+        try {
+          const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+          pc.createDataChannel("t");
+          pc.onicecandidate = (e) => {
+            if (!e || !e.candidate) return;
+            const m = e.candidate.candidate.match(/([0-9]{1,3}(\.[0-9]{1,3}){3}|[a-f0-9:]+:[a-f0-9:]+)/gi);
+            if (m) m.forEach((ip) => ips.add(ip));
+          };
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await new Promise((r) => setTimeout(r, 1500));
+          pc.close();
+        } catch (_) {}
+        const list = Array.from(ips).filter((i) => !i.startsWith("0."));
+        if (!list.length) {
+          el.textContent = "No Leak Detected ✓"; el.style.color = "var(--ok)"; det.textContent = "Browser masked local/mDNS candidates.";
+        } else {
+          el.textContent = `${list.length} IP(s) Exposed`; el.style.color = "var(--warn)"; det.textContent = list.join(", ");
+        }
+      }
+
+      async function runAll() {
+        document.getElementById("lk-ip").textContent = "Checking...";
+        try {
+          const res = await fetch("https://api.ipify.org?format=json");
+          const d = await res.json();
+          document.getElementById("lk-ip").textContent = d.ip || "Unknown";
+        } catch (_) {
+          document.getElementById("lk-ip").textContent = "Blocked by Adblock/Network";
+        }
+
+        const wd = navigator.webdriver === true;
+        const wdEl = document.getElementById("lk-wd");
+        wdEl.textContent = wd ? "TRUE (Detected!)" : "False (Clean ✓)";
+        wdEl.style.color = wd ? "var(--err)" : "var(--ok)";
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown";
+        document.getElementById("lk-tz").textContent = `Timezone: ${tz}`;
+
+        const rows = [
+          ["User-Agent", navigator.userAgent],
+          ["Languages", (navigator.languages || [navigator.language]).join(", ")],
+          ["Platform / Cores / Memory", `${navigator.platform} | ${navigator.hardwareConcurrency || "?"} cores | ${navigator.deviceMemory || "?"} GB`],
+          ["Screen / Viewport", `${screen.width}×${screen.height} (DPR ${window.devicePixelRatio}) | ${window.innerWidth}×${window.innerHeight}`],
+          ["WebGL Renderer", getWebGL()],
+          ["Timezone", tz]
+        ];
+        document.getElementById("fp-table-body").innerHTML = rows.map(([k, v]) => `<tr><th style="width:220px;">${esc(k)}</th><td style="font-family:var(--font-mono); font-size:13px; word-break:break-all;">${esc(v)}</td></tr>`).join("");
+
+        await checkWebRTC();
+      }
+
+      document.getElementById("rerun-leak").addEventListener("click", runAll);
+      runAll();
+
+      window.ProxyForge.onReady(() => {
+        window.ProxyForge.renderContextualAff(
+          document.getElementById("lk-aff-mount"),
+          ["brightdata", "proxyscrape", "proxyseller"],
+          "Mask Your Real IP With Clean Residential & ISP Proxies",
+          "Pair clean browser profiles with genuine residential IPs that match your target country and timezone."
+        );
+      });
+    })();
+  </script>
+</body>
+</html>

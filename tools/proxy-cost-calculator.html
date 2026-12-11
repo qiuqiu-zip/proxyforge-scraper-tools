@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Scraping Bandwidth &amp; Proxy Cost Calculator (2026) — ProxyForge</title>
+  <meta name="description" content="Calculate monthly scraping bandwidth in GB and compare Residential, ISP, and Datacenter proxy budgets before launching large-scale crawlers.">
+  <link rel="canonical" href="https://proxy.prismvia.eu.cc/tools/proxy-cost-calculator.html">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <div id="sponsor-bar-mount"></div>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand-logo"><span class="brand-mark">PF</span><span>ProxyForge</span></a>
+      <nav class="nav-links">
+        <a href="./proxy-converter.html">Proxy Converter</a>
+        <a href="./curl-to-code.html">cURL to Code</a>
+        <a href="./ip-leak-tester.html">WebRTC / IP Leak</a>
+        <a href="./proxy-cost-calculator.html" class="active">Cost Calculator</a>
+        <a href="../guides/index.html">Guides</a>
+        <a href="../advertise.html" class="nav-sponsor-btn">Sponsor Us</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:32px;">
+    <div class="card">
+      <span class="badge badge-info">Scraping Budget Planner</span>
+      <h1 style="margin:10px 0 8px; font-size:clamp(24px,3.6vw,34px);">Proxy Bandwidth &amp; Web Scraping Cost Calculator</h1>
+      <p style="margin:0 0 18px; color:var(--ink-secondary);">Estimate exact monthly GB transfer and compare Residential vs ISP vs Datacenter proxy costs for your scraping pipeline.</p>
+
+      <div class="grid-3">
+        <div>
+          <label for="pc-pages" style="display:block; font-weight:600; font-size:14px; margin-bottom:6px;">Pages / Requests per Day</label>
+          <input type="number" id="pc-pages" class="input-text" value="25000" min="100" step="1000">
+        </div>
+        <div>
+          <label for="pc-size" style="display:block; font-weight:600; font-size:14px; margin-bottom:6px;">Avg Response Size (KB)</label>
+          <select id="pc-size" class="select">
+            <option value="40">40 KB (Clean JSON / API Endpoint)</option>
+            <option value="180" selected>180 KB (HTML Only — Blocked Images/CSS)</option>
+            <option value="1200">1,200 KB (Full Headless Browser Page)</option>
+          </select>
+        </div>
+        <div>
+          <label for="pc-retry" style="display:block; font-weight:600; font-size:14px; margin-bottom:6px;">Retry / Overhead Buffer (%)</label>
+          <input type="number" id="pc-retry" class="input-text" value="20" min="0" max="100">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-4 mt-24">
+      <div class="card" style="padding:18px;">
+        <div style="font-size:12px; color:var(--ink-muted);">Monthly Bandwidth</div>
+        <div id="pc-gb" style="font-size:30px; font-weight:800; color:var(--brand);">0 GB</div>
+        <div id="pc-req" style="font-size:12.5px; color:var(--ink-secondary); margin-top:4px;"></div>
+      </div>
+      <div class="card" style="padding:18px;">
+        <div style="font-size:12px; color:var(--ink-muted);">Residential (~$4.50/GB)</div>
+        <div id="pc-res" style="font-size:30px; font-weight:800; color:var(--ink);">$0</div>
+        <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:4px;">Best for anti-bot targets</div>
+      </div>
+      <div class="card" style="padding:18px;">
+        <div style="font-size:12px; color:var(--ink-muted);">ISP Proxies (~$1.80/GB)</div>
+        <div id="pc-isp" style="font-size:30px; font-weight:800; color:var(--ok);">$0</div>
+        <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:4px;">Best speed + trust ratio</div>
+      </div>
+      <div class="card" style="padding:18px;">
+        <div style="font-size:12px; color:var(--ink-muted);">Datacenter (~$0.60/GB)</div>
+        <div id="pc-dc" style="font-size:30px; font-weight:800; color:var(--warn);">$0</div>
+        <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:4px;">Best for light APIs</div>
+      </div>
+    </div>
+
+    <div id="pc-aff-mount"></div>
+    <div data-mid-sponsor></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>&copy; 2026 ProxyForge Tools</span>
+      <span><a href="../index.html">Home</a> &bull; <a href="./proxy-converter.html">Proxy Converter</a> &bull; <a href="./curl-to-code.html">cURL to Code</a></span>
+    </div>
+  </footer>
+
+  <script src="../assets/js/site.js"></script>
+  <script>
+    (function () {
+      const pEl = document.getElementById("pc-pages");
+      const sEl = document.getElementById("pc-size");
+      const rEl = document.getElementById("pc-retry");
+      function calc() {
+        const reqMo = (Math.max(100, Number(pEl.value) || 25000)) * 30;
+        const kb = Number(sEl.value) || 180;
+        const mult = 1 + (Math.max(0, Number(rEl.value) || 20) / 100);
+        const gb = (reqMo * kb * mult) / (1024 * 1024);
+        document.getElementById("pc-gb").textContent = gb.toFixed(1) + " GB";
+        document.getElementById("pc-req").textContent = `${reqMo.toLocaleString()} requests / mo`;
+        document.getElementById("pc-res").textContent = "$" + Math.round(gb * 4.5).toLocaleString();
+        document.getElementById("pc-isp").textContent = "$" + Math.round(gb * 1.8).toLocaleString();
+        document.getElementById("pc-dc").textContent = "$" + Math.round(gb * 0.6).toLocaleString();
+      }
+      [pEl, sEl, rEl].forEach((e) => e.addEventListener("input", calc));
+      calc();
+      window.ProxyForge.onReady(() => {
+        window.ProxyForge.renderContextualAff(
+          document.getElementById("pc-aff-mount"),
+          ["brightdata", "proxyscrape", "rayobyte", "proxyseller"],
+          "Cut Scraping Bandwidth Costs by 60%+ With Smart Proxy Routing",
+          "Block images/fonts in Playwright and route low-friction endpoints to datacenter IPs while reserving residential IPs for protected pages."
+        );
+      });
+    })();
+  </script>
+</body>
+</html>

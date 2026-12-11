@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free cURL to Python Requests, Node Fetch &amp; Playwright Converter — ProxyForge</title>
+  <meta name="description" content="Convert Chrome DevTools cURL commands into clean Python requests, Node.js fetch, or Playwright scraper code with built-in rotating proxy configuration.">
+  <link rel="canonical" href="https://proxy.prismvia.eu.cc/tools/curl-to-code.html">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+  <div id="sponsor-bar-mount"></div>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="../index.html" class="brand-logo"><span class="brand-mark">PF</span><span>ProxyForge</span></a>
+      <nav class="nav-links">
+        <a href="./proxy-converter.html">Proxy Converter</a>
+        <a href="./curl-to-code.html" class="active">cURL to Code</a>
+        <a href="./ip-leak-tester.html">WebRTC / IP Leak</a>
+        <a href="./proxy-cost-calculator.html">Cost Calculator</a>
+        <a href="../guides/index.html">Guides</a>
+        <a href="../advertise.html" class="nav-sponsor-btn">Sponsor Us</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:32px;">
+    <div class="card">
+      <span class="badge badge-info">Scraper Code Generator</span>
+      <h1 style="margin:10px 0 8px; font-size:clamp(24px,3.6vw,34px);">cURL to Python / Node.js / Playwright Scraper Generator</h1>
+      <p style="margin:0 0 18px; color:var(--ink-secondary);">Right-click any request in Chrome DevTools → <strong>Copy as cURL (bash)</strong>, paste below, and get clean scraper code with optional proxy wiring.</p>
+
+      <div class="grid-2">
+        <div>
+          <label for="curl-in" style="display:block; font-weight:600; font-size:14px; margin-bottom:6px;">Paste cURL Command</label>
+          <textarea id="curl-in" class="textarea" rows="11" placeholder="curl 'https://api.example.com/v1/products' -H 'Accept: application/json' -H 'User-Agent: Mozilla/5.0'"></textarea>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label for="curl-out" style="font-weight:600; font-size:14px;">Generated Scraper Code</label>
+            <button type="button" id="curl-copy" class="btn btn-primary btn-sm">Copy Code</button>
+          </div>
+          <textarea id="curl-out" class="textarea" rows="11" readonly></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px;">
+        <select id="curl-lang" class="select" style="width:240px;">
+          <option value="python">Python (requests)</option>
+          <option value="node">Node.js (fetch / undici)</option>
+          <option value="playwright">Playwright (APIRequestContext)</option>
+        </select>
+        <label style="font-size:14px; display:inline-flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="curl-include-proxy" checked> Include rotating proxy boilerplate
+        </label>
+        <button type="button" id="curl-sample" class="btn btn-secondary btn-sm">Load Sample cURL</button>
+      </div>
+    </div>
+
+    <div id="curl-aff-mount"></div>
+    <div data-mid-sponsor></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-bottom">
+      <span>&copy; 2026 ProxyForge Tools</span>
+      <span><a href="../index.html">Home</a> &bull; <a href="./proxy-converter.html">Proxy Converter</a> &bull; <a href="./proxy-cost-calculator.html">Cost Calculator</a></span>
+    </div>
+  </footer>
+
+  <script src="../assets/js/site.js"></script>
+  <script>
+    (function () {
+      const inEl = document.getElementById("curl-in");
+      const outEl = document.getElementById("curl-out");
+      const langEl = document.getElementById("curl-lang");
+      const pxChk = document.getElementById("curl-include-proxy");
+
+      function tokenize(str) {
+        const cleaned = str.replace(/\\\r?\n/g, " ");
+        const tokens = [];
+        const rx = /'([^']*)'|"((?:\\.|[^"\\])*)"|(\S+)/g;
+        let m;
+        while ((m = rx.exec(cleaned)) !== null) {
+          tokens.push(m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2].replace(/\\"/g, '"') : m[3]);
+        }
+        return tokens;
+      }
+
+      function parseCurl(raw) {
+        const toks = tokenize(raw);
+        let url = "";
+        let method = "";
+        const headers = {};
+        let data = "";
+
+        for (let i = 0; i < toks.length; i++) {
+          const t = toks[i];
+          if (t === "curl") continue;
+          if ((t === "-X" || t === "--request") && toks[i + 1]) { method = toks[++i].toUpperCase(); }
+          else if ((t === "-H" || t === "--header") && toks[i + 1]) {
+            const h = toks[++i];
+            const idx = h.indexOf(":");
+            if (idx > 0) headers[h.slice(0, idx).trim()] = h.slice(idx + 1).trim();
+          } else if ((t === "-d" || t === "--data" || t === "--data-raw" || t === "--data-binary") && toks[i + 1]) {
+            data = toks[++i];
+          } else if (!t.startsWith("-") && /^https?:\/\//i.test(t)) {
+            url = t;
+          }
+        }
+        if (!method) method = data ? "POST" : "GET";
+        return { url, method, headers, data };
+      }
+
+      function generate() {
+        const raw = inEl.value.trim();
+        if (!raw) { outEl.value = ""; return; }
+        const req = parseCurl(raw);
+        if (!req.url) { outEl.value = "# Paste a valid curl command containing an https:// URL"; return; }
+        const lang = langEl.value;
+        const withPx = pxChk.checked;
+
+        if (lang === "python") {
+          const hdrStr = JSON.stringify(req.headers, null, 4);
+          const pxBlock = withPx ? `\nproxies = {\n    "http": "http://USER:PASS@HOST:PORT",\n    "https": "http://USER:PASS@HOST:PORT",\n}\n` : "";
+          const dataArg = req.data ? `,\n    data=${JSON.stringify(req.data)}` : "";
+          const pxArg = withPx ? `,\n    proxies=proxies` : "";
+          outEl.value = `import requests\n\nurl = ${JSON.stringify(req.url)}\nheaders = ${hdrStr}${pxBlock}\nresponse = requests.request(\n    ${JSON.stringify(req.method)},\n    url,\n    headers=headers${dataArg}${pxArg},\n    timeout=20,\n)\nprint(response.status_code)\nprint(response.text[:500])`;
+        } else if (lang === "node") {
+          const pxNote = withPx ? `// Tip: Use undici ProxyAgent for rotating proxies in Node 18+\n// import { ProxyAgent } from "undici";\n// const dispatcher = new ProxyAgent("http://USER:PASS@HOST:PORT");\n\n` : "";
+          const bodyLine = req.data ? `,\n  body: ${JSON.stringify(req.data)}` : "";
+          outEl.value = `${pxNote}const response = await fetch(${JSON.stringify(req.url)}, {\n  method: ${JSON.stringify(req.method)},\n  headers: ${JSON.stringify(req.headers, null, 2)}${bodyLine}\n});\nconsole.log(response.status, await response.text());`;
+        } else {
+          const pxOpt = withPx ? `  proxy: { server: "http://HOST:PORT", username: "USER", password: "PASS" },\n` : "";
+          outEl.value = `import { request } from "playwright";\n\nconst ctx = await request.newContext({\n${pxOpt}  extraHTTPHeaders: ${JSON.stringify(req.headers, null, 2)}\n});\nconst res = await ctx.fetch(${JSON.stringify(req.url)}, {\n  method: ${JSON.stringify(req.method)}${req.data ? `,\n  data: ${JSON.stringify(req.data)}` : ""}\n});\nconsole.log(res.status(), await res.text());\nawait ctx.dispose();`;
+        }
+      }
+
+      [inEl, langEl, pxChk].forEach((el) => el.addEventListener("input", generate));
+      document.getElementById("curl-sample").addEventListener("click", () => {
+        inEl.value = `curl 'https://api.example.com/v2/catalog?page=1' \\\n  -H 'Accept: application/json' \\\n  -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' \\\n  -H 'X-Requested-With: XMLHttpRequest'`;
+        generate();
+      });
+      document.getElementById("curl-copy").addEventListener("click", function () { window.ProxyForge.copyText(outEl.value, this); });
+
+      window.ProxyForge.onReady(() => {
+        window.ProxyForge.renderContextualAff(
+          document.getElementById("curl-aff-mount"),
+          ["brightdata", "proxyscrape", "rayobyte"],
+          "Getting 403 Forbidden or Cloudflare Blocks on This Endpoint?",
+          "Route your generated Python/Playwright requests through clean residential or mobile proxies with automatic rotation."
+        );
+      });
+    })();
+  </script>
+</body>
+</html>

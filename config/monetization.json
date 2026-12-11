@@ -1,0 +1,67 @@
+{
+  "site": {
+    "name": "ProxyForge",
+    "tagline": "Free Proxy Converter, cURL Scraper Generator & IP Leak Toolbox",
+    "domain": "https://proxy.prismvia.eu.cc",
+    "contactEmail": "sponsors@prismvia.eu.cc",
+    "analytics": {
+      "googleAnalyticsId": "",
+      "adsenseClientId": ""
+    }
+  },
+  "sponsorBanner": {
+    "enabled": true,
+    "mode": "house",
+    "house": {
+      "badge": "FEATURED",
+      "text": "Need clean residential & datacenter proxies for Python & Playwright? High uptime, instant setup.",
+      "ctaText": "Try ProxyScrape →",
+      "urlKey": "proxyscrape"
+    },
+    "custom": {
+      "badge": "SPONSOR",
+      "text": "Put your proxy network in front of web scrapers & automation devs. Fixed $399/mo USDT slot.",
+      "ctaText": "Book Banner ($399/mo) →",
+      "url": "/advertise.html"
+    }
+  },
+  "affiliates": {
+    "brightdata": {
+      "name": "Bright Data",
+      "tagline": "72M+ residential, ISP & mobile proxies + Scraping Browser API (PartnerStack 50% rev share)",
+      "url": "https://brightdata.com/",
+      "badge": "Best Enterprise & Scale",
+      "cta": "Start Free Trial on Bright Data →"
+    },
+    "proxyscrape": {
+      "name": "ProxyScrape",
+      "tagline": "Fast residential, dedicated datacenter & rotating proxies with instant setup (50% lifetime AFF)",
+      "url": "https://proxyscrape.com/?ref=njninmj",
+      "badge": "Best Value Residential",
+      "cta": "Explore ProxyScrape →"
+    },
+    "rayobyte": {
+      "name": "Rayobyte",
+      "tagline": "Ethical US/EU datacenter, ISP & residential proxies built for high-concurrency scrapers",
+      "url": "https://rayobyte.com/",
+      "badge": "Best ISP & Datacenter",
+      "cta": "View Rayobyte Plans →"
+    },
+    "proxyseller": {
+      "name": "Proxy-Seller",
+      "tagline": "Private IPv4, IPv6, ISP & mobile SOCKS5/HTTP proxies across 50+ countries",
+      "url": "https://proxy-seller.com/",
+      "badge": "Best Static SOCKS5",
+      "cta": "Get Private SOCKS5 Proxies →"
+    }
+  },
+  "adSlots": {
+    "midPageSponsor": {
+      "enabled": true,
+      "title": "Advertise Your Proxy or Scraping API Here",
+      "description": "Every visitor on ProxyForge is converting proxy lists, generating Python/Playwright scrapers, or testing WebRTC IP leaks. Exclusive flat-fee monthly slots ($249–$399/mo). USDT (TRC-20/ERC-20) & Card accepted.",
+      "ctaText": "View Sponsorship Rates →",
+      "url": "/advertise.html"
+    }
+  }
+}
